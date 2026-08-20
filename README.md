@@ -32,15 +32,17 @@ The downloaded PDF has a 288×432-point page (exactly 4×6 inches) with a 1200×
 
 ## Deploy free with Cloudflare
 
-The included build is compatible with Cloudflare Workers/Pages through vinext.
+The project produces a standard static Vite build that Cloudflare Pages can serve directly. It does not require Pages Functions, Workers, or environment variables.
 
 1. Push this project to a GitHub repository.
-2. In Cloudflare, create a Workers & Pages project from that repository.
-3. Use `npm run build` as the build command and `dist` as the output directory.
-4. Set `NEXT_PUBLIC_SITE_URL` to the final public URL so social preview links use the correct origin.
-5. Deploy. No server secrets, database, or storage bindings are needed.
+2. In Cloudflare, choose **Workers & Pages → Create → Pages → Connect to Git** and select the repository.
+3. Choose the **React (Vite)** framework preset, or enter these settings manually:
+   - Build command: `npm run build`
+   - Build output directory: `dist`
+   - Root directory: leave blank unless this project is inside a monorepo
+4. Deploy. No server secrets, compatibility flags, database, or storage bindings are needed.
 
-You can also deploy directly through OpenAI Sites when available in Codex.
+Cloudflare will rebuild and publish the site whenever the connected GitHub branch changes.
 
 ## Privacy notes
 

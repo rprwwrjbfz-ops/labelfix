@@ -1,21 +1,16 @@
 "use client";
 
 import { ChangeEvent, DragEvent, PointerEvent, useCallback, useEffect, useRef, useState } from "react";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 
 type Crop = { x: number; y: number; width: number; height: number };
-type PdfViewport = { width: number; height: number };
-type PdfPage = {
-  getViewport: (options: { scale: number }) => PdfViewport;
-  render: (options: { canvasContext: CanvasRenderingContext2D; viewport: PdfViewport; transform?: number[] }) => { promise: Promise<void> };
-};
-type PdfDocument = { numPages: number; getPage: (page: number) => Promise<PdfPage>; destroy: () => Promise<void> };
 const DEFAULT_CROP: Crop = { x: 0.2, y: 0.1, width: 0.6, height: 0.8 };
 
 export default function Home() {
   const inputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
-  const pdfRef = useRef<PdfDocument | null>(null);
+  const pdfRef = useRef<PDFDocumentProxy | null>(null);
   const bytesRef = useRef<Uint8Array | null>(null);
   const dragRef = useRef<{ mode: string; startX: number; startY: number; crop: Crop } | null>(null);
   const [fileName, setFileName] = useState("");
@@ -51,7 +46,7 @@ export default function Home() {
     canvas.style.height = `${viewport.height}px`;
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Canvas is not supported in this browser.");
-    await pdfPage.render({ canvasContext: context, viewport, transform: pixelRatio === 1 ? undefined : [pixelRatio, 0, 0, pixelRatio, 0, 0] }).promise;
+    await pdfPage.render({ canvas, canvasContext: context, viewport, transform: pixelRatio === 1 ? undefined : [pixelRatio, 0, 0, pixelRatio, 0, 0] }).promise;
     setPageNumber(page);
     setTimeout(resetCrop, 0);
   }, [resetCrop]);
@@ -64,7 +59,7 @@ export default function Home() {
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
       await pdfRef.current?.destroy();
-      const pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise as PdfDocument;
+      const pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
       pdfRef.current = pdf; bytesRef.current = bytes;
       setFileName(file.name); setPageCount(pdf.numPages); setStatus("ready");
       requestAnimationFrame(() => renderPage(1));
@@ -100,7 +95,7 @@ export default function Home() {
       const pdfPage = await pdf.getPage(pageNumber); const viewport = pdfPage.getViewport({ scale: 300 / 72 });
       const source = document.createElement("canvas"); source.width = Math.ceil(viewport.width); source.height = Math.ceil(viewport.height);
       const sourceContext = source.getContext("2d", { alpha: false }); if (!sourceContext) throw new Error("Canvas is not supported.");
-      await pdfPage.render({ canvasContext: sourceContext, viewport }).promise;
+      await pdfPage.render({ canvas: source, canvasContext: sourceContext, viewport }).promise;
       const output = document.createElement("canvas"); output.width = 1200; output.height = 1800;
       const outputContext = output.getContext("2d", { alpha: false }); if (!outputContext) throw new Error("Canvas is not supported.");
       outputContext.fillStyle = "#fff"; outputContext.fillRect(0, 0, 1200, 1800); outputContext.imageSmoothingEnabled = true; outputContext.imageSmoothingQuality = "high";
